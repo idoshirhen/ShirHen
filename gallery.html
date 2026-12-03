@@ -71,7 +71,7 @@ async function faceAvatar(person,canvas){
  const id=person.representative_photo_id;if(!id)return;
  let imagePromise=faceAvatarImages.get(id);
  if(!imagePromise){imagePromise=new Promise((resolve,reject)=>{const img=new Image();img.crossOrigin='anonymous';img.onload=()=>resolve(img);img.onerror=()=>reject(Error('avatar'));img.src=image({id},960)});faceAvatarImages.set(id,imagePromise)}
- try{const img=await imagePromise;const sx=person.representative_x*img.naturalWidth,sy=person.representative_y*img.naturalHeight;const fw=person.representative_width*img.naturalWidth,fh=person.representative_height*img.naturalHeight;const side=Math.min(Math.max(fw,fh)*1.55,Math.min(img.naturalWidth,img.naturalHeight));const cx=sx+fw/2,cy=sy+fh/2;const left=Math.max(0,Math.min(img.naturalWidth-side,cx-side/2)),top=Math.max(0,Math.min(img.naturalHeight-side,cy-side/2));const ctx=canvas.getContext('2d');if(ctx)ctx.drawImage(img,left,top,side,side,0,0,canvas.width,canvas.height)}catch{}}
+ try{const img=await imagePromise;const sx=person.representative_x*img.naturalWidth,sy=person.representative_y*img.naturalHeight;const fw=person.representative_width*img.naturalWidth,fh=person.representative_height*img.naturalHeight;const side=Math.min(Math.max(fw,fh)*1.15,Math.min(img.naturalWidth,img.naturalHeight));const cx=sx+fw/2,cy=sy+fh/2;const left=Math.max(0,Math.min(img.naturalWidth-side,cx-side/2)),top=Math.max(0,Math.min(img.naturalHeight-side,cy-side/2));const ctx=canvas.getContext('2d');if(ctx)ctx.drawImage(img,left,top,side,side,0,0,canvas.width,canvas.height)}catch{}}
 function updateFacePreview(total=0){
  const preview=$('facePreviewPeople');preview.replaceChildren();
  const people=[...$('peopleGrid').querySelectorAll('.personChoice')].slice(0,6);
