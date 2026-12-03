@@ -32,7 +32,7 @@ function appendPhotos(photos){
  let index=0;
  for(const p of photos){
   const view=categoryViews.get(p.category_id);if(!view)continue;
-  const priority=shown+index<8;index++;
+  const priority=index<8;index++;
   const img=document.createElement('img');img.loading=priority?'eager':'lazy';img.fetchPriority=priority?'high':'auto';img.decoding='async';img.alt=p.filename;img.src=image(p);
   img.onclick=()=>{$('large').src=image(p,2560);$('download').href=base+'&photo='+encodeURIComponent(p.id)+'&download=1';$('viewer').showModal()};
   view.grid.append(img);view.count++;
@@ -53,7 +53,7 @@ async function loadNextPage(){
  if(loadingPage)return loadingPage;
  if(!hasMore)return null;
  $('loadMore').disabled=true;
- $('status').textContent=shown?'טוען תמונות נוספות...':'טוען גלריה...';
+ $('status').textContent='';
  loadingPage=(async()=>{
   let response,d;if(faceSearchActive){const session={personIds:faceSearchQuery?.personIds||[],mode:faceSearchQuery?.mode||'any',peopleCount:faceSearchQuery?.peopleCount||0,offset:faceSearchOffset};response=await fetch('https://gujkhramktnnfipblryt.supabase.co/functions/v1/face-search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key, ...session})});d=await response.json()}else{response=await fetch(base+'&offset='+nextOffset);d=await response.json()}
   if(!response.ok)throw Error(d.error||'לא ניתן לטעון את הגלריה');
@@ -63,14 +63,12 @@ async function loadNextPage(){
   if(faceSearchActive)faceSearchOffset=d.nextOffset;else nextOffset=d.nextOffset;
   hasMore=!!d.hasMore;
   $('loadMore').hidden=!hasMore;
-  $('loadMore').textContent=hasMore?'טען עוד תמונות':'כל התמונות נטענו';
-  if(!shown)$('status').textContent='אין תמונות בגלריה';
-  else if(hasMore)$('status').textContent='נטענו '+shown+' תמונות. גלול להמשך או לחץ לטעינה נוספת.';
-  else{$('status').textContent='כל '+shown+' התמונות נטענו.';if(!faceSearchActive)removeEmptyCategories()}
+  $('loadMore').textContent=hasMore?'טען עוד תמונות':'';
+  if(!hasMore&&!faceSearchActive)removeEmptyCategories();
   return d;
  })();
  try{return await loadingPage}
- catch(error){autoPaused=true;$('status').textContent=error.message||'טעינת התמונות נכשלה';$('loadMore').hidden=false;$('loadMore').textContent='נסה שוב';throw error}
+ catch(error){autoPaused=true;$('status').textContent='';$('loadMore').hidden=false;$('loadMore').textContent='נסה שוב';throw error}
  finally{loadingPage=null;$('loadMore').disabled=false}
 }
 async function jumpToCategory(id){
