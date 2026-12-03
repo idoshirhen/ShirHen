@@ -101,7 +101,7 @@ async function jumpToCategory(id){
  while(!view.count&&hasMore)await loadNextPage();
  smoothScroll(view.section);
 }
-$('backToTop').onclick=()=>window.scrollTo({top:$('nav').offsetTop,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+$('backToTop').onclick=()=>{const target=$('hero').getBoundingClientRect().bottom+window.scrollY;window.scrollTo({top:target,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
 window.addEventListener('scroll',()=>{
  $('backToTop').hidden=window.scrollY<500;
  updateActiveCategory();
