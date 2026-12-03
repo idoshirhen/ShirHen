@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const key=new URLSearchParams(location.search).get('key');
 const base='https://gujkhramktnnfipblryt.supabase.co/functions/v1/gallery-view?key='+encodeURIComponent(key||'');
 const PAGE_SIZE=300;
-const image=(p,size=1920)=>base+'&photo='+encodeURIComponent(p.id)+'&size='+size;
+const image=(p,size=960)=>base+'&photo='+encodeURIComponent(p.id)+'&size='+size;
 const categoryViews=new Map();
 let favoritesFilterActive=false;
 let currentPhoto=null,viewerRequest=0;
