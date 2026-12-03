@@ -94,7 +94,7 @@ begin
 
   return jsonb_build_object('skipped',false,'faces',v_face_count,'new_people',v_new_people,'processed',v_processed,'total',v_total);
 end;
-$function$
+$function$;
 
 
 revoke all on function public.index_photo_faces(uuid,uuid,jsonb,real) from public, anon, authenticated;
