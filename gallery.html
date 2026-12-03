@@ -10,7 +10,7 @@ let currentPhoto=null,viewerRequest=0;
 const favoritesApi='https://gujkhramktnnfipblryt.supabase.co/functions/v1/gallery-favorites';
 const favoriteIds=new Set();
 let favoritesLoaded=false,favoritesLoadPromise=null,favoriteActionBusy=false,favoritesView=null;
-let nextOffset=0,hasMore=true,shown=0,loadingPage=null,initialized=false,activeCategoryId=null,retryAttempts=0,retryTimer=null,faceSearchActive=false,faceSearchQuery=null,faceSearchOffset=0,facePeopleLoaded=false,facePeopleNextOffset=0,facePeopleHasMore=false;const faceAvatarImages=new Map();let avatarObserver=null;
+let nextOffset=0,hasMore=true,shown=0,loadingPage=null,initialized=false,activeCategoryId=null,retryAttempts=0,retryTimer=null,pauseGalleryPrefetch=false,faceSearchActive=false,faceSearchQuery=null,faceSearchOffset=0,facePeopleLoaded=false,facePeopleNextOffset=0,facePeopleHasMore=false;const faceAvatarImages=new Map();let avatarObserver=null;
 function readFavorites(){return favoriteIds}
 async function loadFavorites(force=false){if(favoritesLoadPromise)return favoritesLoadPromise;if(favoritesLoaded&&!force)return favoriteIds;favoritesLoadPromise=(async()=>{const r=await fetch(favoritesApi+'?key='+encodeURIComponent(key||''));const d=await r.json();if(!r.ok)throw Error(d.error||'לא ניתן לטעון מועדפים');favoriteIds.clear();for(const id of d.photoIds||[])favoriteIds.add(id);favoritesLoaded=true;return favoriteIds})();try{return await favoritesLoadPromise}finally{favoritesLoadPromise=null}}
 function updateFavoriteButton(){if(!currentPhoto)return;const active=readFavorites().has(currentPhoto.id);$('favorite').setAttribute('aria-pressed',String(active));$('favorite').setAttribute('aria-label',active?'הסרה מהמועדפים':'הוספה למועדפים')}
@@ -72,11 +72,12 @@ $('facePeopleMore').onclick=()=>loadFacePeople(true);
 $('gallerySearch').onclick=()=>{if($('faceSearch').hidden)return;$('faceSearchPanel').hidden=false;loadFacePeople();smoothScroll($('faceSearch'))};
 async function toggleFavorites(){
  const enable=!favoritesFilterActive;
+ pauseGalleryPrefetch=true;
  if(loadingPage){try{await loadingPage}catch{}}
- if(enable)await loadFavorites(true);
+ if(enable){try{await loadFavorites(true)}catch(error){pauseGalleryPrefetch=false;preloadRemainingPages();throw error}}
  favoritesFilterActive=enable;$('showFavorites').setAttribute('aria-pressed',String(enable));faceSearchActive=false;
  resetPhotoGrids();setFavoritesLayout(enable);
- if(!enable){await loadNextPage();preloadRemainingPages();return}
+ if(!enable){pauseGalleryPrefetch=false;await loadNextPage();preloadRemainingPages();return}
  while(hasMore)await loadNextPage();
  if(favoritesView){favoritesView.empty.hidden=favoritesView.count>0;smoothScroll(favoritesView.section)}
 }
@@ -107,9 +108,9 @@ async function loadNextPage(){
  finally{loadingPage=null}
 }
 async function preloadRemainingPages(){
- while(hasMore&&!faceSearchActive&&!favoritesFilterActive){
+ while(hasMore&&!faceSearchActive&&!favoritesFilterActive&&!pauseGalleryPrefetch){
   await new Promise(resolve=>setTimeout(resolve,100));
-  if(faceSearchActive||favoritesFilterActive)break;
+  if(faceSearchActive||favoritesFilterActive||pauseGalleryPrefetch)break;
   try{await loadNextPage()}catch{break}
  }
 }
