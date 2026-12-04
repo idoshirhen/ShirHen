@@ -26,7 +26,7 @@ $('downloadAll').onclick=async()=>{
 $('downloadFoldersClose').onclick=()=>$('downloadFoldersDialog').close();
 $('downloadFoldersDialog').addEventListener('click',event=>{if(event.target===$('downloadFoldersDialog'))$('downloadFoldersDialog').close()});
 let favoritesLoaded=false,favoritesLoadPromise=null,favoriteActionBusy=false,favoritesView=null;
-let nextOffset=0,hasMore=true,shown=0,loadingPage=null,initialized=false,activeCategoryId=null,retryAttempts=0,retryTimer=null,pauseGalleryPrefetch=false,faceSearchActive=false,faceSearchQuery=null,faceSearchOffset=0,faceHasMore=false,faceTotalCount=0,facePeopleLoaded=false,facePeopleNextOffset=0,facePeopleHasMore=false;const faceAvatarImages=new Map();let avatarObserver=null;
+let nextOffset=0,hasMore=true,shown=0,loadingPage=null,initialized=false,activeCategoryId=null,retryAttempts=0,retryTimer=null,faceSearchActive=false,faceSearchQuery=null,faceSearchOffset=0,faceHasMore=false,faceTotalCount=0,facePeopleLoaded=false,facePeopleNextOffset=0,facePeopleHasMore=false;const faceAvatarImages=new Map();let avatarObserver=null;
 function readFavorites(){return favoriteIds}
 async function loadFavorites(force=false){if(favoritesLoadPromise)return favoritesLoadPromise;if(favoritesLoaded&&!force)return favoriteIds;favoritesLoadPromise=(async()=>{const r=await fetch(favoritesApi+'?key='+encodeURIComponent(key||''));const d=await r.json();if(!r.ok)throw Error(d.error||'לא ניתן לטעון מועדפים');favoriteIds.clear();for(const id of d.photoIds||[])favoriteIds.add(id);favoritesLoaded=true;return favoriteIds})();try{return await favoritesLoadPromise}finally{favoritesLoadPromise=null}}
 function updateFavoriteButton(){if(!currentPhoto)return;const active=readFavorites().has(currentPhoto.id);$('favorite').setAttribute('aria-pressed',String(active));$('favorite').setAttribute('aria-label',active?'הסרה מהמועדפים':'הוספה למועדפים')}
@@ -142,12 +142,11 @@ $('faceResultsBack').onclick=()=>showGalleryAfterFaceSearch();
 async function toggleFavorites(){
  if(faceSearchActive)showGalleryAfterFaceSearch(false);
  const enable=!favoritesFilterActive;
- pauseGalleryPrefetch=true;
  if(loadingPage){try{await loadingPage}catch{}}
- if(enable){try{await loadFavorites(true)}catch(error){pauseGalleryPrefetch=false;preloadRemainingPages();throw error}}
+ if(enable){try{await loadFavorites(true)}catch(error){throw error}}
  favoritesFilterActive=enable;$('showFavorites').setAttribute('aria-pressed',String(enable));faceSearchActive=false;
  resetPhotoGrids();setFavoritesLayout(enable);
- if(!enable){pauseGalleryPrefetch=false;await loadNextPage();preloadRemainingPages();return}
+ if(!enable){await loadNextPage();return}
  while(hasMore)await loadNextPage();
  if(favoritesView){favoritesView.empty.hidden=favoritesView.count>0;smoothScroll(favoritesView.section)}
 }
@@ -175,13 +174,6 @@ async function loadNextPage(){
  catch(error){if(retryAttempts<3&&!retryTimer){retryAttempts++;retryTimer=setTimeout(()=>{retryTimer=null;if(hasMore&&!loadingPage)loadNextPage().catch(()=>{})},800*retryAttempts)}else if(retryAttempts>=3){retryAttempts=0}throw error}
  finally{loadingPage=null}
 }
-async function preloadRemainingPages(){
- while(hasMore&&!faceSearchActive&&!favoritesFilterActive&&!pauseGalleryPrefetch){
-  await new Promise(resolve=>setTimeout(resolve,100));
-  if(faceSearchActive||favoritesFilterActive||pauseGalleryPrefetch)break;
-  try{await loadNextPage()}catch{break}
- }
-}
 async function jumpToCategory(id){
  const view=categoryViews.get(id);if(!view)return;
  setActiveCategory(id);
@@ -193,9 +185,9 @@ window.addEventListener('scroll',()=>{
  $('backToTop').hidden=window.scrollY<500;
  updateActiveCategory();
  if((faceSearchActive?!faceHasMore:!hasMore)||loadingPage)return;
- if(window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-900)loadNextPage().catch(()=>{});
+ if(window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-1800)loadNextPage().catch(()=>{});
 },{passive:true});
-async function run(){try{await loadNextPage();loadFavorites().catch(()=>{});preloadRemainingPages()}catch{}}
+async function run(){try{await loadNextPage();loadFavorites().catch(()=>{})}catch{}}
 run();
 </script></body></html>
 
