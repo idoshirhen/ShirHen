@@ -112,7 +112,9 @@ async function loadFacePeople(more=false){
  }catch(error){facePeopleLoaded=false;$('faceSearchMessage').textContent=error.message||'חיפוש האנשים לא זמין'}
  finally{$('facePeopleMore').disabled=false}
 }
-function toggleFacePeopleView(){facePeopleShowAll=!facePeopleShowAll;facePeopleLoaded=false;facePeopleNextOffset=0;facePeopleHasMore=false;if(avatarObserver){avatarObserver.disconnect();avatarObserver=null}$('peopleGrid').replaceChildren();$('facePeopleMore').hidden=true;resetFaceSelection();$('faceSearchMessage').textContent='טוען אנשים שזוהו...';loadFacePeople().catch(()=>{})}\n$('facePeopleViewToggle').onclick=toggleFacePeopleView;\nfunction openFaceDrawer(){if($('faceSearch').hidden)return;$('faceOverlay').hidden=false;requestAnimationFrame(()=>$('faceOverlay').classList.add('isOpen'));document.body.style.overflow='hidden';loadFacePeople().catch(()=>{})}
+function toggleFacePeopleView(){facePeopleShowAll=!facePeopleShowAll;facePeopleLoaded=false;facePeopleNextOffset=0;facePeopleHasMore=false;if(avatarObserver){avatarObserver.disconnect();avatarObserver=null}$('peopleGrid').replaceChildren();$('facePeopleMore').hidden=true;resetFaceSelection();$('faceSearchMessage').textContent='טוען אנשים שזוהו...';loadFacePeople().catch(()=>{})}
+$('facePeopleViewToggle').onclick=toggleFacePeopleView;
+function openFaceDrawer(){if($('faceSearch').hidden)return;$('faceOverlay').hidden=false;requestAnimationFrame(()=>$('faceOverlay').classList.add('isOpen'));document.body.style.overflow='hidden';loadFacePeople().catch(()=>{})}
 function closeFaceDrawer(){$('faceOverlay').classList.remove('isOpen');document.body.style.overflow='';setTimeout(()=>$('faceOverlay').hidden=true,220)}
 $('facePeopleMore').onclick=()=>loadFacePeople(true);$('gallerySearch').onclick=openFaceDrawer;$('faceSearchToggle').onclick=openFaceDrawer;$('faceDrawerClose').onclick=closeFaceDrawer;
 $('faceOverlay').onclick=e=>{if(e.target===$('faceOverlay'))closeFaceDrawer()};
