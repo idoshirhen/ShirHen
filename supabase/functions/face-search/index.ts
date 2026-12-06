@@ -22,9 +22,15 @@ Deno.serve(async(req:Request)=>{
       if(u.searchParams.get("action")!=="people")return json({error:"Unknown action"},400);
       const offset=Math.max(0,Math.min(1000,Number(u.searchParams.get("offset")||0)));
       if(!Number.isSafeInteger(offset))return json({error:"Invalid offset"},400);
-      const {data,error,count}=await db.from("face_people").select("id,face_count,representative_photo_id,representative_x,representative_y,representative_width,representative_height",{count:"exact"}).eq("event_id",event.id).order("face_count",{ascending:false}).order("id").range(offset,offset+99);
-      if(error)throw Error("Could not load people");
-      return json({people:data||[],totalCount:count||0,nextOffset:offset+(data||[]).length,hasMore:(data||[]).length===100});
+      const rawMinFaces=u.searchParams.get("minFaces");
+      const minFaces=rawMinFaces===null||rawMinFaces==="25"?25:rawMinFaces==="1"?1:NaN;
+      if(!Number.isSafeInteger(minFaces))return json({error:"Invalid people filter"},400);
+      const [{data,error,count},{count:allCount,error:allError}]=await Promise.all([
+        db.from("face_people").select("id,face_count,representative_photo_id,representative_x,representative_y,representative_width,representative_height",{count:"exact"}).eq("event_id",event.id).is("merged_into",null).gte("face_count",minFaces).order("face_count",{ascending:false}).order("id").range(offset,offset+99),
+        db.from("face_people").select("id",{count:"exact",head:true}).eq("event_id",event.id).is("merged_into",null)
+      ]);
+      if(error||allError)throw Error("Could not load people");
+      return json({people:data||[],totalCount:count||0,allCount:allCount||0,minFaces,nextOffset:offset+(data||[]).length,hasMore:(data||[]).length===100});
     }
     if(req.method==="POST"){
       const body=await req.json(),event=await gallery(String(body.key||""));
