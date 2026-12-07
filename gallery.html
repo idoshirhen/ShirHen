@@ -101,8 +101,8 @@ async function loadFacePeople(more=false){
   if(!r.ok)throw Error(d.error||'לא ניתן לטעון אנשים');
   if(!avatarObserver)avatarObserver=new IntersectionObserver(entries=>{for(const entry of entries){if(!entry.isIntersecting)continue;const canvas=entry.target;avatarObserver.unobserve(canvas);faceAvatar(canvas.personData,canvas)}},{root:$('faceDrawerBody'),rootMargin:'120px'});
   for(const [i,p] of (d.people||[]).entries()){
-   const number=facePeopleNextOffset+i+1,button=document.createElement('button');button.type='button';button.className='personChoice';button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','אדם '+number);button.dataset.personId=p.id;
-   const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;canvas.personData=p;button.append(canvas);const label=document.createElement('span');label.textContent='אדם '+number;button.append(label);
+   const button=document.createElement('button');button.type='button';button.className='personChoice';button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','בחירת פנים');button.dataset.personId=p.id;
+   const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;canvas.personData=p;button.append(canvas);
    button.onclick=()=>{const selected=button.getAttribute('aria-pressed')==='true',count=$('peopleGrid').querySelectorAll('.personChoice[aria-pressed="true"]').length;if(!selected&&count>=20){$('faceSearchMessage').textContent='אפשר לבחור עד 20 אנשים בכל חיפוש.';return}button.setAttribute('aria-pressed',String(!selected))};
    $('peopleGrid').append(button);avatarObserver.observe(canvas)
   }
@@ -134,7 +134,7 @@ async function applyFaceSearch(){
  $('faceResultsGrid').replaceChildren();$('faceResultPeople').replaceChildren();$('faceResultCount').textContent='מחפש תמונות...';$('faceResultsEmpty').hidden=true;
  for(const view of categoryViews.values()){view.link.hidden=true;view.section.hidden=true}if(favoritesView){favoritesView.link.hidden=true;favoritesView.section.hidden=true}
  $('faceSearch').hidden=true;$('faceResults').hidden=false;closeFaceDrawer();window.scrollTo({top:0,behavior:'instant'});
- for(const id of ids){const person=$('peopleGrid').querySelector('.personChoice[data-person-id="'+id+'"]'),source=person?.querySelector('canvas'),chip=document.createElement('span');chip.className='faceResultChip';if(source?.personData){const canvas=document.createElement('canvas');canvas.width=96;canvas.height=96;faceAvatar(source.personData,canvas);chip.append(canvas)}const label=document.createElement('span');label.textContent=person?.getAttribute('aria-label')||'אדם';chip.append(label);$('faceResultPeople').append(chip)}
+ for(const id of ids){const person=$('peopleGrid').querySelector('.personChoice[data-person-id="'+id+'"]'),source=person?.querySelector('canvas'),chip=document.createElement('span');chip.className='faceResultChip';if(source?.personData){const canvas=document.createElement('canvas');canvas.width=96;canvas.height=96;faceAvatar(source.personData,canvas);chip.append(canvas)}chip.setAttribute('aria-label','תמונות לפי הפנים שנבחרו');$('faceResultPeople').append(chip)}
  try{await loadNextPage();$('faceResultsEmpty').hidden=shown>0;if(!shown)$('faceResultCount').textContent='0 תמונות'}catch(error){$('faceResultsEmpty').hidden=true;$('faceResultCount').textContent=error.message||'החיפוש נכשל'}
 }
 function resetFaceSelection(){for(const button of $('peopleGrid').querySelectorAll('.personChoice'))button.setAttribute('aria-pressed','false');$('peopleCount').value='0';$('peopleMode').value='any'}
