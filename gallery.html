@@ -26,7 +26,7 @@ $('downloadAll').onclick=async()=>{
 $('downloadFoldersClose').onclick=()=>$('downloadFoldersDialog').close();
 $('downloadFoldersDialog').addEventListener('click',event=>{if(event.target===$('downloadFoldersDialog'))$('downloadFoldersDialog').close()});
 let favoritesLoaded=false,favoritesLoadPromise=null,favoriteActionBusy=false,favoritesView=null;
-let nextOffset=0,hasMore=true,shown=0,loadingPage=null,initialized=false,activeCategoryId=null,retryAttempts=0,retryTimer=null,faceSearchActive=false,faceSearchQuery=null,faceSearchOffset=0,faceHasMore=false,faceTotalCount=0,facePeopleLoaded=false,facePeopleNextOffset=0,facePeopleHasMore=false,facePeopleAllCount=0,facePeopleVisibleCount=0,facePeopleFrequentCount=0,facePeopleShowAll=false;const faceAvatarImages=new Map();let avatarObserver=null;
+let nextOffset=0,hasMore=true,shown=0,loadingPage=null,initialized=false,activeCategoryId=null,retryAttempts=0,retryTimer=null,faceSearchActive=false,faceSearchQuery=null,faceSearchOffset=0,faceHasMore=false,faceTotalCount=0,facePeopleLoaded=false,facePeopleNextOffset=0,facePeopleHasMore=false,facePeopleAllCount=0,facePeopleVisibleCount=0,facePeopleFrequentCount=0,facePeopleShowAll=true;const faceAvatarImages=new Map();let avatarObserver=null;
 function readFavorites(){return favoriteIds}
 async function loadFavorites(force=false){if(favoritesLoadPromise)return favoritesLoadPromise;if(favoritesLoaded&&!force)return favoriteIds;favoritesLoadPromise=(async()=>{const r=await fetch(favoritesApi+'?key='+encodeURIComponent(key||''));const d=await r.json();if(!r.ok)throw Error(d.error||'לא ניתן לטעון מועדפים');favoriteIds.clear();for(const id of d.photoIds||[])favoriteIds.add(id);favoritesLoaded=true;return favoriteIds})();try{return await favoritesLoadPromise}finally{favoritesLoadPromise=null}}
 function updateFavoriteButton(){if(!currentPhoto)return;const active=readFavorites().has(currentPhoto.id);$('favorite').setAttribute('aria-pressed',String(active));$('favorite').setAttribute('aria-label',active?'הסרה מהמועדפים':'הוספה למועדפים')}
@@ -97,7 +97,7 @@ async function loadFacePeople(more=false){
  if(facePeopleLoaded&&!more||!facePeopleHasMore&&more)return;
  facePeopleLoaded=true;$('faceSearchMessage').textContent='טוען אנשים שזוהו...';$('facePeopleMore').disabled=true;
  try{
-  const r=await fetch('https://gujkhramktnnfipblryt.supabase.co/functions/v1/face-search?key='+encodeURIComponent(key||'')+'&action=people&offset='+facePeopleNextOffset+'&minFaces='+(facePeopleShowAll?1:25)),d=await r.json();
+  const r=await fetch('https://gujkhramktnnfipblryt.supabase.co/functions/v1/face-search?key='+encodeURIComponent(key||'')+'&action=people&offset='+facePeopleNextOffset+'&minFaces=1),d=await r.json();
   if(!r.ok)throw Error(d.error||'לא ניתן לטעון אנשים');
   if(!avatarObserver)avatarObserver=new IntersectionObserver(entries=>{for(const entry of entries){if(!entry.isIntersecting)continue;const canvas=entry.target;avatarObserver.unobserve(canvas);faceAvatar(canvas.personData,canvas)}},{root:$('faceDrawerBody'),rootMargin:'120px'});
   for(const [i,p] of (d.people||[]).entries()){
@@ -106,8 +106,8 @@ async function loadFacePeople(more=false){
    button.onclick=()=>{const selected=button.getAttribute('aria-pressed')==='true',count=$('peopleGrid').querySelectorAll('.personChoice[aria-pressed="true"]').length;if(!selected&&count>=20){$('faceSearchMessage').textContent='אפשר לבחור עד 20 אנשים בכל חיפוש.';return}button.setAttribute('aria-pressed',String(!selected))};
    $('peopleGrid').append(button);avatarObserver.observe(canvas)
   }
-  facePeopleNextOffset=d.nextOffset;facePeopleHasMore=!!d.hasMore;facePeopleAllCount=Number(d.allCount||d.totalCount||0);if(!facePeopleShowAll){facePeopleFrequentCount=Number(d.totalCount||0);facePeopleVisibleCount=facePeopleFrequentCount}else facePeopleVisibleCount=facePeopleFrequentCount||facePeopleVisibleCount;$('facePeopleMore').hidden=!facePeopleHasMore;$('facePeopleViewToggle').hidden=true;$('facePeopleViewToggle').textContent=facePeopleShowAll?'הצג רק את המופיעים ב־25 תמונות ומעלה ('+(facePeopleFrequentCount||facePeopleVisibleCount)+')':'הצג את כל '+facePeopleAllCount+' האנשים';
-  $('facePeopleCount').textContent=facePeopleVisibleCount+' אנשים זוהו בגלריה';
+  facePeopleNextOffset=d.nextOffset;facePeopleHasMore=!!d.hasMore;facePeopleAllCount=Number(d.allCount||d.totalCount||0);facePeopleVisibleCount=facePeopleAllCount;$('facePeopleMore').hidden=!facePeopleHasMore;$('facePeopleViewToggle').hidden=true;
+  $('facePeopleCount').textContent=facePeopleAllCount+' אנשים זוהו בגלריה';
   $('faceSearchMessage').textContent=facePeopleNextOffset?'בחר אדם אחד או יותר כדי להתחיל חיפוש.':'לא זוהו אנשים בגלריה.';updateFacePreview(facePeopleVisibleCount||d.totalCount||facePeopleNextOffset)
  }catch(error){facePeopleLoaded=false;$('faceSearchMessage').textContent=error.message||'חיפוש האנשים לא זמין'}
  finally{$('facePeopleMore').disabled=false}
