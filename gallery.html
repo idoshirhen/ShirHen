@@ -97,7 +97,7 @@ async function loadFacePeople(more=false){
  if(facePeopleLoaded&&!more||!facePeopleHasMore&&more)return;
  facePeopleLoaded=true;$('faceSearchMessage').textContent='טוען אנשים שזוהו...';$('facePeopleMore').disabled=true;
  try{
-  const r=await fetch('https://gujkhramktnnfipblryt.supabase.co/functions/v1/face-search?key='+encodeURIComponent(key||'')+'&action=people&offset='+facePeopleNextOffset+'&minFaces=1),d=await r.json();
+  const r=await fetch('https://gujkhramktnnfipblryt.supabase.co/functions/v1/face-search?key='+encodeURIComponent(key||'')+'&action=people&offset='+facePeopleNextOffset+'&minFaces=1'),d=await r.json();
   if(!r.ok)throw Error(d.error||'לא ניתן לטעון אנשים');
   if(!avatarObserver)avatarObserver=new IntersectionObserver(entries=>{for(const entry of entries){if(!entry.isIntersecting)continue;const canvas=entry.target;avatarObserver.unobserve(canvas);faceAvatar(canvas.personData,canvas)}},{root:$('faceDrawerBody'),rootMargin:'120px'});
   for(const [i,p] of (d.people||[]).entries()){
