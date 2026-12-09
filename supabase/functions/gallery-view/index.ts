@@ -38,7 +38,7 @@ try{
 if(req.method!=="GET")return json({error:"Method"},405);
 const u=new URL(req.url), k=u.searchParams.get("key"), photo=u.searchParams.get("photo");
 const event=u.searchParams.get("event");let owner=null;
-let query=db.from("events").select("id,name,event_date,venue,gallery_owner,cover_photo_id,cover_x,cover_y,face_search_enabled,face_index_status,drive_folder_ids");
+let query=db.from("events").select("id,name,event_date,venue,gallery_owner,cover_photo_id,cover_x,cover_y,mobile_cover_photo_id,mobile_cover_x,mobile_cover_y,face_search_enabled,face_index_status,drive_folder_ids");
 if(event){const jwt=req.headers.get("Authorization")?.match(/^Bearer (.+)$/)?.[1];if(!jwt)return json({error:"Unauthorized"},401);const {data:{user},error}=await db.auth.getUser(jwt);if(error||!user||!await admin(user.id))return json({error:"Forbidden"},403);owner=user.id;query=query.eq("id",event)}
 else{if(!k||!/^[0-9a-f-]{36}$/i.test(k))return json({error:"Not found"},404);query=query.eq("gallery_token",k).eq("status","published").gt("expires_at",new Date().toISOString())}
 const e=await query.maybeSingle();
@@ -73,7 +73,7 @@ if(categories?.error)throw Error("categories");
 const result=await db.rpc("shirhen_gallery_page",{p_event_id:e.data.id,p_offset:offset,p_limit:pageSize+1});
 if(result.error)throw Error("photos");
 const rows=result.data||[],hasMore=rows.length>pageSize,page=rows.slice(0,pageSize);
-return json({name:e.data.name,date:e.data.event_date,venue:e.data.venue,categories:categories?.data,photos:page,hasMore,nextOffset:offset+page.length,cover:e.data.cover_photo_id,coverX:e.data.cover_x,coverY:e.data.cover_y,faceSearchAvailable:e.data.face_search_enabled&&e.data.face_index_status==="completed"});
+return json({name:e.data.name,date:e.data.event_date,venue:e.data.venue,categories:categories?.data,photos:page,hasMore,nextOffset:offset+page.length,cover:e.data.cover_photo_id,coverX:e.data.cover_x,coverY:e.data.cover_y,mobileCover:e.data.mobile_cover_photo_id,mobileCoverX:e.data.mobile_cover_x,mobileCoverY:e.data.mobile_cover_y,faceSearchAvailable:e.data.face_search_enabled&&e.data.face_index_status==="completed"});
 }
 if(!/^[0-9a-f-]{36}$/i.test(photo))return json({error:"Not found"},404);
 const f=await db.from("photos").select("drive_file_id,filename,preview_960_id,preview_1920_id,preview_2560_id,categories!inner(event_id)").eq("id",photo).eq("categories.event_id",e.data.id).maybeSingle();
