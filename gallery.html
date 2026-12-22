@@ -10,7 +10,7 @@ const image=(p,size=960)=>base+'&photo='+encodeURIComponent(p.id)+'&size='+size;
 function loadImageWithFallback(img,photo,size=960){const sizes=[...new Set([size,1920,2560,'original'])];let attempt=0;img.onerror=()=>{if(attempt<sizes.length)img.src=image(photo,sizes[attempt++]);else img.classList.add('imageUnavailable')};img.src=image(photo,sizes[attempt++])}
 const categoryViews=new Map();
 let favoritesFilterActive=false;
-let currentPhoto=null,viewerRequest=0,autoPlayTimer=null,autoPlay=false;const photoRecords=new Map();
+let currentPhoto=null,viewerRequest=0,autoPlayTimer=null,autoPlay=false;const orderedGalleryPhotos=[],orderedGalleryPhotoIds=new Set(),faceResultPhotos=[];
 const favoritesApi='https://gujkhramktnnfipblryt.supabase.co/functions/v1/gallery-favorites';
 const favoriteIds=new Set();
 let driveFoldersPromise=null;
@@ -32,7 +32,7 @@ let nextOffset=0,hasMore=true,shown=0,loadingPage=null,initialized=false,activeC
 function readFavorites(){return favoriteIds}
 async function loadFavorites(force=false){if(favoritesLoadPromise)return favoritesLoadPromise;if(favoritesLoaded&&!force)return favoriteIds;favoritesLoadPromise=(async()=>{const r=await fetch(favoritesApi+'?key='+encodeURIComponent(key||''));const d=await r.json();if(!r.ok)throw Error(d.error||'לא ניתן לטעון מועדפים');favoriteIds.clear();for(const id of d.photoIds||[])favoriteIds.add(id);favoritesLoaded=true;return favoriteIds})();try{return await favoritesLoadPromise}finally{favoritesLoadPromise=null}}
 function updateFavoriteButton(){if(!currentPhoto)return;const active=readFavorites().has(currentPhoto.id);$('favorite').setAttribute('aria-pressed',String(active));$('favorite').setAttribute('aria-label',active?'הסרה מהמועדפים':'הוספה למועדפים')}
-function viewerSequence(){let images=[];if(faceSearchActive)images=[...$('faceResultsGrid').querySelectorAll('img[data-photo-id]')];else if(favoritesFilterActive&&favoritesView)images=[...favoritesView.grid.querySelectorAll('img[data-photo-id]')];else for(const view of categoryViews.values())images.push(...view.grid.querySelectorAll('img[data-photo-id]'));const seen=new Set();return images.map(img=>{const id=img.dataset.photoId;const record=photoRecords.get(id);return record||{id,filename:img.alt||''}}).filter(photo=>photo.id&&!seen.has(photo.id)&&seen.add(photo.id))}
+function viewerSequence(){if(faceSearchActive)return faceResultPhotos;if(favoritesFilterActive)return orderedGalleryPhotos.filter(photo=>favoriteIds.has(photo.id));return orderedGalleryPhotos}
 function updateViewerNavigation(){const photos=viewerSequence(),index=photos.findIndex(photo=>photo.id===currentPhoto?.id);$('previousPhoto').disabled=index<=0;$('nextPhoto').disabled=index<0||index>=photos.length-1&&!(faceSearchActive?faceHasMore:hasMore)}
 function stopAutoPlay(){autoPlay=false;if(autoPlayTimer){clearTimeout(autoPlayTimer);autoPlayTimer=null}const button=$('slideshow');button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','הפעלת מצגת');button.title='הצגת תמונות אוטומטית כל 5 שניות'}
 function scheduleAutoPlay(){if(autoPlayTimer)clearTimeout(autoPlayTimer);autoPlayTimer=null;if(!autoPlay||!$('viewer').open)return;autoPlayTimer=setTimeout(()=>movePhoto(1).catch(()=>stopAutoPlay()),5000)}
@@ -78,7 +78,7 @@ function initializeGallery(d){
 }
 function appendPhotos(photos){
  let index=0;
- for(const p of photos){const photoId=p.photo_id||p.id;if(photoId)photoRecords.set(photoId,{...p,id:photoId});
+ for(const p of photos){
   if(faceSearchActive){
    const id=p.photo_id||p.id,priority=shown===0&&index<4;index++;
    const img=document.createElement('img');img.dataset.photoId=id;img.loading=priority?'eager':'lazy';img.fetchPriority=priority?'high':'auto';img.decoding='async';img.alt=p.filename||'';loadImageWithFallback(img,{id},960);
@@ -138,7 +138,7 @@ async function applyFaceSearch(){
  const ids=[...$('peopleGrid').querySelectorAll('.personChoice[aria-pressed="true"]')].map(x=>x.dataset.personId),count=Number($('peopleCount').value);
  if(ids.length>20){$('faceSearchMessage').textContent='אפשר לבחור עד 20 אנשים בכל חיפוש.';return}
  if(!ids.length&&!count){$('faceSearchMessage').textContent='בחר לפחות אדם אחד או מספר אנשים בתמונה.';return}
- faceSearchQuery={personIds:ids,mode:$('peopleMode').value,peopleCount:count};faceSearchActive=true;faceSearchOffset=0;faceHasMore=true;faceTotalCount=0;shown=0;
+ faceSearchQuery={personIds:ids,mode:$('peopleMode').value,peopleCount:count};faceResultPhotos.length=0;faceSearchActive=true;faceSearchOffset=0;faceHasMore=true;faceTotalCount=0;shown=0;
  favoritesFilterActive=false;$('showFavorites').setAttribute('aria-pressed','false');
  $('faceResultsGrid').replaceChildren();$('faceResultPeople').replaceChildren();$('faceResultCount').textContent='מחפש תמונות...';$('faceResultsEmpty').hidden=true;
  for(const view of categoryViews.values()){view.link.hidden=true;view.section.hidden=true}if(favoritesView){favoritesView.link.hidden=true;favoritesView.section.hidden=true}
@@ -172,6 +172,7 @@ async function loadNextPage(){
   if(!response.ok){const error=new Error(d.error||'לא ניתן לטעון את הגלריה');error.status=response.status;throw error}
   if(!initialized)initializeGallery(d);
   const pagePhotos=d.photos||[];
+  if(faceSearchActive){for(const photo of pagePhotos){const id=photo.photo_id||photo.id;if(id)faceResultPhotos.push({...photo,id})}}else{for(const photo of pagePhotos){const id=photo.photo_id||photo.id;if(id&&!orderedGalleryPhotoIds.has(id)){orderedGalleryPhotoIds.add(id);orderedGalleryPhotos.push({...photo,id})}}}
   const visiblePhotos=favoritesFilterActive?pagePhotos.filter(p=>readFavorites().has(p.id)):pagePhotos;
   appendPhotos(visiblePhotos);
   shown+=visiblePhotos.length;
