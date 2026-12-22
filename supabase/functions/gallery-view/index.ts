@@ -38,11 +38,16 @@ try{
 if(req.method!=="GET")return json({error:"Method"},405);
 const u=new URL(req.url), k=u.searchParams.get("key"), photo=u.searchParams.get("photo");
 const event=u.searchParams.get("event");let owner=null;
-let query=db.from("events").select("id,name,event_date,venue,gallery_owner,cover_photo_id,cover_x,cover_y,mobile_cover_photo_id,mobile_cover_x,mobile_cover_y,face_search_enabled,face_index_status,drive_folder_ids");
+let query=db.from("events").select("id,name,event_date,venue,status,expires_at,gallery_owner,cover_photo_id,cover_x,cover_y,mobile_cover_photo_id,mobile_cover_x,mobile_cover_y,face_search_enabled,face_index_status,drive_folder_ids");
 if(event){const jwt=req.headers.get("Authorization")?.match(/^Bearer (.+)$/)?.[1];if(!jwt)return json({error:"Unauthorized"},401);const {data:{user},error}=await db.auth.getUser(jwt);if(error||!user||!await admin(user.id))return json({error:"Forbidden"},403);owner=user.id;query=query.eq("id",event)}
-else{if(!k||!/^[0-9a-f-]{36}$/i.test(k))return json({error:"Not found"},404);query=query.eq("gallery_token",k).eq("status","published").gt("expires_at",new Date().toISOString())}
+else{if(!k||!/^[0-9a-f-]{36}$/i.test(k))return json({error:"Not found"},404);query=query.eq("gallery_token",k)}
 const e=await query.maybeSingle();
-if(e.error||!e.data||!(owner||e.data.gallery_owner))return json({error:"Gallery unavailable"},404);
+if(e.error||!e.data)return json({error:"Not found"},404);
+if(!owner){
+ if(e.data.status!=="published")return json({error:"Not found"},404);
+ if(e.data.expires_at&&new Date(e.data.expires_at).getTime()<=Date.now())return json({error:"Gallery expired",expired:true},410);
+}
+if(!(owner||e.data.gallery_owner))return json({error:"Gallery unavailable"},404);
 if(u.searchParams.get("folders")==="1"){
  const ids=Array.isArray(e.data.drive_folder_ids)?e.data.drive_folder_ids:[];
  const accessToken=await driveAccessToken(owner||e.data.gallery_owner);
