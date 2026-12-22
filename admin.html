@@ -159,26 +159,44 @@ async function uploadFiles(files){
  const failed=[];
  $('uploadProgress').max=files.length;$('uploadProgress').value=0;
  $('uploadStatus').textContent='מתחיל העלאה של '+files.length+' תמונות...';
- async function worker(){
-  while(cursor<files.length){
-   const index=cursor++,file=files[index];
-   try{
-    if(!file.size||file.size>25*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('סוג או גודל לא נתמך');
-    const session=check(await db.auth.getSession()).session;
-    if(!session)throw Error('נדרשת התחברות');
-    const form=new FormData();form.append('category',category);form.append('file',file);
-    const r=await fetch('https://gujkhramktnnfipblryt.supabase.co/functions/v1/drive-upload',{method:'POST',headers:{Authorization:'Bearer '+session.access_token},body:form});
-    const d=await r.json().catch(()=>({}));
-    if(!r.ok)throw Error(d.error||'שגיאת העלאה');
-    ok++;
-   }catch(e){failed.push(file.name+': '+(e?.message||'שגיאת העלאה'))}
+ async function uploadAt(index){
+  const file=files[index];
+  try{
+   if(!file.size||file.size>25*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('סוג או גודל לא נתמך');
+   const session=check(await db.auth.getSession()).session;
+   if(!session)throw Error('נדרשת התחברות');
+   const form=new FormData();form.append('category',category);form.append('file',file);
+   const r=await fetch('https://gujkhramktnnfipblryt.supabase.co/functions/v1/drive-upload',{method:'POST',headers:{Authorization:'Bearer '+session.access_token},body:form});
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok)throw Error(d.error||'שגיאת העלאה');
+   ok++;
+   return true;
+  }catch(e){failed.push(file.name+': '+(e?.message||'שגיאת העלאה'));return false}
+  finally{
    completed++;
    $('uploadProgress').value=completed;
    $('uploadStatus').textContent='מעלה במקביל עד 5 תמונות · הושלמו '+completed+' מתוך '+files.length+' · הצליחו '+ok;
   }
  }
  try{
-  await Promise.all(Array.from({length:Math.min(5,files.length)},()=>worker()));
+  const seedIndex=files.findIndex(file=>file.size>0&&file.size<=25*1024*1024&&['image/jpeg','image/png','image/webp'].includes(file.type));
+  if(seedIndex>=0){
+   const foldersReady=await uploadAt(seedIndex);
+   if(foldersReady){
+    async function worker(){
+     while(cursor<files.length){
+      const index=cursor++;
+      if(index===seedIndex)continue;
+      await uploadAt(index);
+     }
+    }
+    await Promise.all(Array.from({length:Math.min(5,Math.max(0,files.length-1))},()=>worker()));
+   }else{
+    for(let i=0;i<files.length;i++)if(i!==seedIndex)await uploadAt(i);
+   }
+  }else{
+   for(let i=0;i<files.length;i++)await uploadAt(i);
+  }
   await listPhotos();await load();
  }catch(e){failed.push(e?.message||'לא ניתן לרענן את רשימת התמונות')}
  finally{
